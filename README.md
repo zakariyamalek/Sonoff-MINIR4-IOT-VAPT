@@ -19,7 +19,7 @@ The research document describes a PTES-aligned workflow, OWASP IoT Top 10 mappin
 
 | Application | Description | Launch |
 |---|---|---|
-| VAPT Launcher | Browse/filter the test-case interface and review its command-generation workflow. | [Open VAPT Launcher](demos/27-cases.html) |
+| VAPT Launcher | Browse/filter the test-case interface and review its command-generation workflow. | [Open VAPT Launcher]([demos/27-cases.html](https://6c98f5cd-8902-47d1-9d00-5f90a497e49b--4173.northcentralus.adcproxy.io/)) |
 | IoT VAPT Simulator | Explore the phased educational VAPT simulation. | [Open Simulator](demos/iot-vapt-simulator.html) |
 
 ## Run locally
