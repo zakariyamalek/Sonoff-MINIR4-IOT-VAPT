@@ -70,3 +70,7 @@ Academic context: MSc Cyber Security, Lok Jagruti Kendra University. Verify inst
 ## License
 
 The standalone project code is provided under the MIT License in `LICENSE`. Third-party trademarks, product names, external libraries, research sources and any material added later remain subject to their respective owners' terms. The MIT license does not grant rights to redistribute third-party content.
+
+## Author
+
+[Author](https://github.com/zakariyamalek)
