@@ -1,4 +1,4 @@
-# Sonoff MINIR4 IoT Security Assessment & VAPT Portfolio
+# Sonoff MINIR4 IoT Security Assessment & VAPT
 
 A research-led portfolio project exploring the security assessment of the ESP32-based Sonoff MINIR4 smart switch. This repository includes two browser-based educational tools: a 27-case VAPT launcher and a phased IoT VAPT simulator.
 
