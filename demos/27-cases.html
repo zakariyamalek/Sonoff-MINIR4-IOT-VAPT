@@ -886,7 +886,7 @@ const TC = [
       { c: '# Install wscat for WebSocket testing', isComment: true },
       { c: 'npm install -g wscat' },
       { c: '# Connect to device WebSocket (after capturing token from Burp)', isComment: true },
-      { c: 'wscat -c "ws://{IP}:8081/api/ws" -H "Authorization: Bearer {TOKEN}"' },
+      { c: 'wscat -c "wss://{IP}:8081/api/ws" -H "Authorization: Bearer {TOKEN}"' },
       { c: '# Connect to cloud WebSocket endpoint', isComment: true },
       { c: 'wscat -c "wss://as-alias-01.coolkit.cc:8080/api/ws" -H "Authorization: Bearer {TOKEN}"' },
       { c: '# Send heartbeat (keep session alive)', isComment: true },
